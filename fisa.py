@@ -450,7 +450,7 @@ def extract_items(words):
             "importe":                clean_number(importe_v),
             "raw_line":               raw,
             "needs_review":           not ok,
-        })
+     })
 #hi
         i += 1
 

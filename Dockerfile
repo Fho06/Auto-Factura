@@ -19,8 +19,8 @@ RUN python -c "import ocr_engine; print('Models ready')"
 
 COPY . .
 
-EXPOSE 8000
+EXPOSE 7860
 
 # 1 worker: OCR models are large; multiple workers would exhaust RAM
 # 300s timeout: OCR + Excel generation can take 1–2 minutes per invoice
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--timeout", "300", "--workers", "1", "app:app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:7860", "--timeout", "300", "--workers", "1", "app:app"]
