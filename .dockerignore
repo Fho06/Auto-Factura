@@ -1,0 +1,11 @@
+invoices/
+output/
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.env
+*.jpg
+*.jpeg
+*.png
+*.xlsx

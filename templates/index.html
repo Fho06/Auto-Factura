@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto Factura</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .container { max-width: 760px; width: 100%; }
+
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 700;
+      color: #111;
+      margin-bottom: .4rem;
+    }
+    .subtitle {
+      text-align: center;
+      color: #666;
+      font-size: .95rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 2rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,.07);
+    }
+
+    .card-icon { font-size: 2rem; margin-bottom: .75rem; }
+    .card h2 { font-size: 1.3rem; color: #111; margin-bottom: .3rem; }
+    .card p  { font-size: .875rem; color: #777; margin-bottom: 1.5rem; }
+
+    .drop-zone {
+      border: 2px dashed #d0d0d0;
+      border-radius: 10px;
+      padding: 1.25rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      margin-bottom: 1rem;
+    }
+    .drop-zone:hover, .drop-zone.active { border-color: #4a90e2; background: #f0f7ff; }
+    .drop-zone input[type="file"] { display: none; }
+    .drop-zone .pick-label { color: #4a90e2; font-size: .875rem; font-weight: 500; }
+    .drop-zone .file-name { margin-top: .4rem; font-size: .8rem; color: #444; }
+
+    button[type="submit"] {
+      width: 100%;
+      padding: .75rem;
+      background: #4a90e2;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: .95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    button[type="submit"]:hover:not(:disabled) { background: #357abd; }
+    button[type="submit"]:disabled { background: #a0b8d8; cursor: not-allowed; }
+
+    .status {
+      margin-top: .75rem;
+      font-size: .825rem;
+      color: #555;
+      text-align: center;
+      min-height: 1.2rem;
+    }
+
+    @media (max-width: 580px) {
+      .cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Auto Factura</h1>
+    <p class="subtitle">Sube una factura en PDF para descargar los datos en Excel</p>
+
+    <div class="cards">
+
+      <!-- FISA -->
+      <div class="card">
+        <div class="card-icon">🧴</div>
+        <h2>FISA</h2>
+        <p>Laboratorios Fisa, C.A.</p>
+        <form action="/process/fisa" method="post" enctype="multipart/form-data"
+              onsubmit="return handleSubmit(this, 'fisa')">
+          <div class="drop-zone" id="drop-fisa"
+               onclick="document.getElementById('file-fisa').click()"
+               ondragover="onDragOver(event, 'fisa')"
+               ondragleave="onDragLeave('fisa')"
+               ondrop="onDrop(event, 'fisa')">
+            <span class="pick-label">📄 Seleccionar o arrastrar PDF</span>
+            <input type="file" id="file-fisa" name="file" accept=".pdf"
+                   onchange="updateName(this, 'fisa')">
+            <div class="file-name" id="name-fisa">Ningún archivo seleccionado</div>
+          </div>
+          <button type="submit" id="btn-fisa">Procesar y descargar Excel</button>
+          <div class="status" id="status-fisa"></div>
+        </form>
+      </div>
+
+      <!-- Polar -->
+      <div class="card">
+        <div class="card-icon">🧊</div>
+        <h2>Polar</h2>
+        <p>Distribuidora Polar</p>
+        <form action="/process/polar" method="post" enctype="multipart/form-data"
+              onsubmit="return handleSubmit(this, 'polar')">
+          <div class="drop-zone" id="drop-polar"
+               onclick="document.getElementById('file-polar').click()"
+               ondragover="onDragOver(event, 'polar')"
+               ondragleave="onDragLeave('polar')"
+               ondrop="onDrop(event, 'polar')">
+            <span class="pick-label">📄 Seleccionar o arrastrar PDF</span>
+            <input type="file" id="file-polar" name="file" accept=".pdf"
+                   onchange="updateName(this, 'polar')">
+            <div class="file-name" id="name-polar">Ningún archivo seleccionado</div>
+          </div>
+          <button type="submit" id="btn-polar">Procesar y descargar Excel</button>
+          <div class="status" id="status-polar"></div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    function updateName(input, id) {
+      document.getElementById("name-" + id).textContent =
+        input.files[0] ? input.files[0].name : "Ningún archivo seleccionado";
+    }
+
+    function handleSubmit(form, id) {
+      const input = form.querySelector("input[type=file]");
+      if (!input.files[0]) {
+        document.getElementById("status-" + id).textContent = "Selecciona un archivo primero.";
+        return false;
+      }
+      const btn = document.getElementById("btn-" + id);
+      btn.disabled = true;
+      btn.textContent = "Procesando…";
+      document.getElementById("status-" + id).textContent =
+        "Esto puede tomar 1–2 minutos, por favor espera…";
+      // Re-enable after 5 min in case something goes wrong
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = "Procesar y descargar Excel";
+        document.getElementById("status-" + id).textContent = "";
+      }, 300_000);
+      return true;
+    }
+
+    function onDragOver(e, id) {
+      e.preventDefault();
+      document.getElementById("drop-" + id).classList.add("active");
+    }
+    function onDragLeave(id) {
+      document.getElementById("drop-" + id).classList.remove("active");
+    }
+    function onDrop(e, id) {
+      e.preventDefault();
+      document.getElementById("drop-" + id).classList.remove("active");
+      const input = document.getElementById("file-" + id);
+      input.files = e.dataTransfer.files;
+      updateName(input, id);
+    }
+  </script>
+</body>
+</html>
